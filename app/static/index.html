@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart URL Shortener</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <!-- Decorative background glows -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Toast Notification Area -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- AUTH SECTION (Show if not logged in) -->
+        <div id="auth-section" class="auth-card hidden">
+            <div class="auth-header">
+                <div class="logo">
+                    <span class="logo-icon"><i class="fa-solid fa-link"></i></span>
+                    <h2>Smart URL</h2>
+                </div>
+                <p id="auth-subtitle">Welcome back! Please enter your details.</p>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div class="auth-tabs">
+                <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+                <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Sign Up</button>
+            </div>
+
+            <!-- Form -->
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+                <div class="input-group">
+                    <label for="auth-email">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-envelope input-icon"></i>
+                        <input type="email" id="auth-email" required placeholder="you@example.com">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="auth-password">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <input type="password" id="auth-password" required placeholder="••••••••" minlength="6">
+                    </div>
+                </div>
+                <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">
+                    <span>Sign In</span>
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- DASHBOARD SECTION (Show if logged in) -->
+        <div id="dashboard-section" class="dashboard-wrapper hidden">
+            <!-- Header -->
+            <header class="dashboard-header">
+                <div class="logo">
+                    <span class="logo-icon"><i class="fa-solid fa-link"></i></span>
+                    <h1>Smart URL <span class="badge">Shortener</span></h1>
+                </div>
+                <div class="user-menu">
+                    <span class="user-email" id="user-email-display"><i class="fa-regular fa-user"></i> user@example.com</span>
+                    <button class="btn btn-secondary btn-sm" onclick="logout()">
+                        <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats Bar -->
+            <section class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="stat-label">Total Shortened URLs</span>
+                        <span class="stat-value" id="stat-total-links">0</span>
+                    </div>
+                    <div class="stat-icon bg-indigo"><i class="fa-solid fa-link"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="stat-label">Total Clicks Tracked</span>
+                        <span class="stat-value" id="stat-total-clicks">0</span>
+                    </div>
+                    <div class="stat-icon bg-pink"><i class="fa-solid fa-chart-line"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <span class="stat-label">Click Rate Index</span>
+                        <span class="stat-value" id="stat-avg-clicks">0.0</span>
+                    </div>
+                    <div class="stat-icon bg-purple"><i class="fa-solid fa-calculator"></i></div>
+                </div>
+            </section>
+
+            <!-- Main Actions and Filter Bar -->
+            <section class="dashboard-actions">
+                <!-- Search & Filters -->
+                <div class="filters-card">
+                    <div class="filters-row">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="search-input" placeholder="Search by alias..." oninput="handleSearchInput()">
+                        </div>
+                        
+                        <div class="date-filters">
+                            <div class="date-input-group">
+                                <label for="start-date-input">From</label>
+                                <input type="date" id="start-date-input" onchange="loadURLs()">
+                            </div>
+                            <div class="date-input-group">
+                                <label for="end-date-input">To</label>
+                                <input type="date" id="end-date-input" onchange="loadURLs()">
+                            </div>
+                        </div>
+
+                        <div class="sort-filters">
+                            <select id="sort-by-select" onchange="loadURLs()">
+                                <option value="created_at">Creation Date</option>
+                                <option value="clicks">Click Count</option>
+                            </select>
+                            <button id="sort-order-btn" class="btn-sort" onclick="toggleSortOrder()" title="Toggle Sort Order">
+                                <i class="fa-solid fa-sort-amount-down" id="sort-order-icon"></i>
+                            </button>
+                        </div>
+
+                        <button class="btn btn-primary" onclick="openCreateModal()">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Shorten Link</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- URL List Table/Grid -->
+            <section class="url-list-section">
+                <div class="table-container">
+                    <table class="url-table">
+                        <thead>
+                            <tr>
+                                <th>Original URL</th>
+                                <th>Short Link</th>
+                                <th>Alias</th>
+                                <th>Created</th>
+                                <th>Expiration</th>
+                                <th>Clicks</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="url-table-body">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+
+                    <!-- Empty State -->
+                    <div id="empty-state" class="empty-state hidden">
+                        <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+                        <h3>No URLs found</h3>
+                        <p>Get started by shortening your first long URL destination!</p>
+                        <button class="btn btn-primary" onclick="openCreateModal()">Shorten Now</button>
+                    </div>
+
+                    <!-- Loading Spinner -->
+                    <div id="table-loading" class="loading-overlay hidden">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination-wrapper" id="pagination-controls">
+                    <button class="btn btn-icon" id="btn-prev-page" onclick="changePage(-1)">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <span class="page-info" id="page-info-display">Page 1 of 1</span>
+                    <button class="btn btn-icon" id="btn-next-page" onclick="changePage(1)">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- MODAL: CREATE SHORTENED URL -->
+    <div id="create-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-link"></i> Shorten a URL</h3>
+                <button class="modal-close" onclick="closeModal('create-modal')">&times;</button>
+            </div>
+            <form id="create-url-form" onsubmit="handleCreateURL(event)">
+                <div class="input-group">
+                    <label for="create-original-url">Long URL destination <span class="required">*</span></label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-globe input-icon"></i>
+                        <input type="url" id="create-original-url" required placeholder="https://example.com/very/long/path/name">
+                    </div>
+                </div>
+                <div class="grid-2-cols">
+                    <div class="input-group">
+                        <label for="create-alias">Custom Alias <span class="optional">(Optional)</span></label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-tag input-icon"></i>
+                            <input type="text" id="create-alias" placeholder="my-custom-slug" pattern="^[a-zA-Z0-9\-_]+$" title="Only alphanumeric, dashes, and underscores allowed">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label for="create-expiry">Expiration Date <span class="optional">(Optional)</span></label>
+                        <div class="input-wrapper">
+                            <i class="fa-regular fa-calendar input-icon"></i>
+                            <input type="datetime-local" id="create-expiry">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Generate Link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT SHORTENED URL -->
+    <div id="edit-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-pen-to-square"></i> Edit Link</h3>
+                <button class="modal-close" onclick="closeModal('edit-modal')">&times;</button>
+            </div>
+            <form id="edit-url-form" onsubmit="handleEditURL(event)">
+                <input type="hidden" id="edit-short-code">
+                <div class="input-group">
+                    <label>Shortened Link Identifier</label>
+                    <div class="read-only-box" id="edit-identifier-display">
+                        /alias-or-code
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="edit-original-url">Long URL destination <span class="required">*</span></label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-globe input-icon"></i>
+                        <input type="url" id="edit-original-url" required placeholder="https://example.com/new/path">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label for="edit-expiry">Expiration Date <span class="optional">(Leave blank for none)</span></label>
+                    <div class="input-wrapper">
+                        <i class="fa-regular fa-calendar input-icon"></i>
+                        <input type="datetime-local" id="edit-expiry">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('edit-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ANALYTICS DETAIL -->
+    <div id="analytics-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-chart-pie"></i> Link Analytics</h3>
+                <button class="modal-close" onclick="closeModal('analytics-modal')">&times;</button>
+            </div>
+            <div class="analytics-details">
+                <div class="analytic-item">
+                    <span class="analytic-title">Destination URL</span>
+                    <span class="analytic-content text-break" id="analytics-destination">https://example.com</span>
+                </div>
+                <div class="grid-2-cols margin-top">
+                    <div class="analytic-item">
+                        <span class="analytic-title">Clicks Tracked</span>
+                        <div class="clicks-badge">
+                            <i class="fa-solid fa-eye"></i>
+                            <span id="analytics-clicks">0</span>
+                        </div>
+                    </div>
+                    <div class="analytic-item">
+                        <span class="analytic-title">Status</span>
+                        <span id="analytics-status-badge" class="status-badge">Active</span>
+                    </div>
+                </div>
+                <div class="grid-2-cols margin-top">
+                    <div class="analytic-item">
+                        <span class="analytic-title">Created At</span>
+                        <span class="analytic-content" id="analytics-created">2026-06-20 21:00 UTC</span>
+                    </div>
+                    <div class="analytic-item">
+                        <span class="analytic-title">Expires At</span>
+                        <span class="analytic-content" id="analytics-expires">Never</span>
+                    </div>
+                </div>
+                <div class="click-share-track margin-top">
+                    <span class="analytic-title">Usage Velocity (Average clicks/day since creation)</span>
+                    <div class="velocity-box">
+                        <span id="analytics-velocity">0.0</span> clicks / day
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary btn-block" onclick="closeModal('analytics-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
